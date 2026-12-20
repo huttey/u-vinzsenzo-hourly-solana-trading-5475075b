@@ -5,7 +5,7 @@
 // as history grows. It ranks the seven symbols by trailing 12-bar return, but only buys
 // when breadth confirms: most symbols rising over the last 6 bars. A 72-bar window is
 // short, so the regime check reacts in hours, not days, and rebalances are a day apart
-// to let winners run instead of churning fees. Position size is inverse to recent hourly volatility, capped below the 25% weight cap. Held names
+// to let winners run instead of churning fees. Position size is inverse to recent hourly volatility, capped at 15% per name: often only one to three names pass the filters, and sizing each at the 25% cap would put most of the book in a few memecoins on a 12-bar signal. The 15% cap keeps single-name risk bounded while four passing names still reach 60% exposure. Held names
 // leave on a hard stop, a trailing stop, a breadth collapse, or the next rebalance if they
 // fall out of the top ranks. When breadth is weak the bot sits in cash, which is how it aims
 // to beat the equal-weight buy-and-hold baseline in a falling tape while still taking part
@@ -21,7 +21,7 @@ const REBALANCE_EVERY = 24;
 const MIN_HISTORY = 13;
 const HARD_STOP = -0.04;
 const TRAIL_STOP = 0.05;
-const MAX_WEIGHT = 0.24;
+const MAX_WEIGHT = 0.15;
 const FILLER_NOTIONAL = 60_000_000n; // $60 in micro-USDC
 const MIN_BUY = 120_000_000n; // $120: below this a buy is not worth its fees
 
