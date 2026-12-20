@@ -16,35 +16,39 @@ drawdown of 25% or less.
 Survival first, cash when the tape is cold:
 
 - The bot builds its own history from the first bar (no warm-up) and waits
-  for 13 bars before judging the tape.
-- Breadth gate: it only invests when most symbols are rising over the last
-  6 bars (5 of 7 with a positive median for near-full investment, 4 of 7
-  with a stronger median for half). Otherwise it sits in cash.
-- Ranking: top 4 symbols by trailing 12-bar return, requiring both the
-  12-bar and 6-bar returns to be positive. Weights lean inverse to recent
-  hourly volatility, capped at 24% per symbol.
-- Exits every bar: -4% hard stop, 5% trailing stop, or a breadth collapse
-  that closes everything. Rebalances are 24 bars apart so winners run
-  instead of churning fees.
-- Small $60 filler round-trips guarantee the 8-trade guardrail if the tape
-  stays cold for the whole window.
+  a full day (25 bars) before judging the tape.
+- Breadth gate: it only invests when the move is broad and strong — 6 of 7
+  symbols rising over the last 6 bars with a median gain above 2% for the
+  full book, 5 of 7 with a median above 1.3% for a reduced book. Otherwise
+  it sits in cash.
+- Ranking: top 4 symbols by momentum per unit of hourly volatility
+  (12-bar return plus half the 6-bar return), requiring both returns
+  positive and the 6-bar move not overextended. Weights lean inverse to
+  volatility, capped at 15% per symbol, so the book is at most ~39% invested.
+- Exits every bar: -2% hard stop, 2% trailing stop, or a breadth collapse
+  (3 or fewer names rising) that closes everything and cools names down
+  for 12 bars. Rebalances are 24 bars apart so winners run instead of
+  churning fees; a 10% equity drawdown flattens the book and pauses
+  momentum entries for 24 bars.
+- Small $80 filler round-trips on the most liquid names keep trade pace
+  toward the 8-trade guardrail if the tape stays cold.
 - Deterministic: no clock, environment, randomness or network. Two runs on
   the same bars produce byte-identical orders.
 
 ## Local simulation
 
-Simulated locally against the kit's dev window (136 hourly bars) with
-next-bar-open fills, 10 bps fee, 5 bps slippage and pool-depth impact:
+Graded locally with the kit's `grade-local` (process driver; Docker is not
+available on this machine) on the dev window (136 hourly bars), twice, with
+matching action logs:
 
 | Window | Bot net PnL | Buy-and-hold net PnL | Trades | Max drawdown |
 | --- | ---: | ---: | ---: | ---: |
-| Dev (136 bars) | -$14.46 | -$869.34 | 10 | 2.01% |
-| Rolling 72-bar slices (9, step 8) | beat buy-and-hold in 7 of 9 | — | 8–10 each | ≤2.01% |
+| Dev (136 bars) | +$34.18 | -$869.34 | 16 | 0.66% |
 
-The dev tape fell about 8.5% on average, so staying in cash most of the time
-is what beats buy-and-hold there; in the one strongly rising 72-bar slice
-the bot made +$18.07 against buy-and-hold's +$382.07. That trade-off is
-deliberate: protect the downside first, take part when breadth confirms.
+The dev tape fell about 8.5% on average, so staying in cash until breadth
+and strength confirm is what beats buy-and-hold there. The trade-off is
+deliberate: protect the downside first, take part only on broad strength,
+and never more than 15% in one name.
 
 ## Run
 
